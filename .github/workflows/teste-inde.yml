@@ -1,0 +1,46 @@
+name: Teste download INDE (ES)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/teste-inde.yml']
+permissions:
+  contents: write
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar camadas do ES
+        shell: bash {0}
+        run: |
+          mkdir -p teste_inde /tmp/c
+          UA="geo-es-dados-coletor/0.1 (robo; dados abertos; github.com/pppaula-dot/geo-es-dados)"
+          BB="-41.95,-21.35,-39.60,-17.85"
+          pega() { # nome base layer
+            n=$1; b=$2; l=$3; h=$(echo "$b" | sed 's#https\?://\([^/]*\)/.*#\1#')
+            u="$b?service=WFS&version=1.0.0&request=GetFeature&typeName=$l&outputFormat=application/json&bbox=$BB,EPSG:4326"
+            curl -sS -L --max-time 240 -A "$UA" -o /tmp/c/$n.json -w "http=%{http_code} bytes=%{size_download}" "$u" > /tmp/c/$n.st 2>&1; rc=$?
+            if [ $rc -eq 60 ]; then
+              AIA=$(echo | openssl s_client -connect $h:443 -servername $h 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
+              curl -sS -L --max-time 60 -o /tmp/c/i.bin "$AIA"; openssl x509 -inform DER -in /tmp/c/i.bin -out /tmp/c/i.pem 2>/dev/null || cp /tmp/c/i.bin /tmp/c/i.pem
+              cat /etc/ssl/certs/ca-certificates.crt /tmp/c/i.pem > /tmp/c/b.pem
+              curl -sS -L --max-time 240 -A "$UA" --cacert /tmp/c/b.pem -o /tmp/c/$n.json -w "http=%{http_code} bytes=%{size_download} (cert intermediario)" "$u" > /tmp/c/$n.st 2>&1; rc=$?
+            fi
+            nf=$(python3 -c "import json,sys;d=json.load(open('/tmp/c/$n.json'));print(len(d.get('features',[])))" 2>/dev/null || echo "nao-e-geojson")
+            echo "$n | $l | rc=$rc | $(cat /tmp/c/$n.st | tr '\n' ' ' | cut -c1-120) | feicoes=$nf" >> teste_inde/_resumo.txt
+            head -c 300 /tmp/c/$n.json | tr '\n' ' ' > teste_inde/$n.inicio.txt
+          }
+          echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)" > teste_inde/_resumo.txt
+          pega iphan_sitios       "https://geoserver.iphan.gov.br/geoserver/ows" "SICG:sitios"
+          pega iphan_sitios_pol   "https://geoserver.iphan.gov.br/geoserver/ows" "SICG:sitios_pol"
+          pega icmbio_ucs         "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows" "ICMBio:limiteucsfederais_a"
+          pega icmbio_embargos    "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows" "ICMBio:embargos_icmbio"
+          pega icmbio_autos       "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows" "ICMBio:autos_infracao_icmbio"
+          pega funai_tis          "https://geoserver.funai.gov.br/geoserver/ows" "Funai:tis_poligonais"
+          pega funai_aldeias      "https://geoserver.funai.gov.br/geoserver/ows" "Funai:aldeias_pontos"
+          cat teste_inde/_resumo.txt
+      - name: Gravar
+        shell: bash {0}
+        run: |
+          git config user.name "coletor"; git config user.email "coletor@users.noreply.github.com"
+          git add teste_inde; git commit -m "Resultado do teste INDE" || true; git push
