@@ -1,0 +1,45 @@
+name: Catalogo de camadas das fontes
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/catalogo-fontes.yml']
+permissions:
+  contents: write
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pedir a lista de camadas (GetCapabilities, so a lista)
+        shell: bash {0}
+        run: |
+          mkdir -p catalogo /tmp/c
+          UA="geo-es-dados-coletor/0.1 (robo; dados abertos; github.com/pppaula-dot/geo-es-dados)"
+          pega() { # nome url
+            n=$1; u=$2; h=$(echo "$u" | sed 's#https\?://\([^/]*\)/.*#\1#')
+            curl -sS -L --max-time 90 -A "$UA" -o /tmp/c/$n.xml -w "http=%{http_code} bytes=%{size_download}" "$u" > /tmp/c/$n.st 2>&1
+            rc=$?
+            if [ $rc -eq 60 ]; then
+              AIA=$(echo | openssl s_client -connect $h:443 -servername $h 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
+              if [ -n "$AIA" ]; then
+                curl -sS -L --max-time 60 -o /tmp/c/i.bin "$AIA"; openssl x509 -inform DER -in /tmp/c/i.bin -out /tmp/c/i.pem 2>/dev/null || cp /tmp/c/i.bin /tmp/c/i.pem
+                cat /etc/ssl/certs/ca-certificates.crt /tmp/c/i.pem > /tmp/c/b.pem
+                curl -sS -L --max-time 90 -A "$UA" --cacert /tmp/c/b.pem -o /tmp/c/$n.xml -w "http=%{http_code} bytes=%{size_download} (certificado intermediario)" "$u" > /tmp/c/$n.st 2>&1; rc=$?
+              fi
+            fi
+            echo "$n | rc=$rc | $(tr '\n' ' ' < /tmp/c/$n.st | cut -c1-200)" >> catalogo/_resumo.txt
+            # nomes e titulos das camadas
+            tr '\n' ' ' < /tmp/c/$n.xml | grep -o '<\(wfs:\)\?FeatureType>.\{0,600\}' | sed 's#</\(wfs:\)\?FeatureType>.*##' | sed 's/<[^>]*Name>/ NOME=/;s/<[^>]*Title>/ | TITULO=/;s/<[^>]*>/ /g' | cut -c1-200 > catalogo/$n.camadas.txt
+            echo "$n camadas: $(wc -l < catalogo/$n.camadas.txt)" >> catalogo/_resumo.txt
+          }
+          echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)" > catalogo/_resumo.txt
+          pega ICMBio  "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows?service=WFS&version=2.0.0&request=GetCapabilities"
+          pega IPHAN   "https://geoserver.iphan.gov.br/geoserver/ows?service=WFS&version=2.0.0&request=GetCapabilities"
+          pega FUNAI   "https://geoserver.funai.gov.br/geoserver/ows?service=WFS&version=2.0.0&request=GetCapabilities"
+          pega SFB     "https://sistemas.florestal.gov.br/geoserver/ows?service=WFS&version=2.0.0&request=GetCapabilities"
+          cat catalogo/_resumo.txt
+      - name: Gravar
+        shell: bash {0}
+        run: |
+          git config user.name "coletor"; git config user.email "coletor@users.noreply.github.com"
+          git add catalogo; git commit -m "Catalogo de camadas das fontes" || true; git push
