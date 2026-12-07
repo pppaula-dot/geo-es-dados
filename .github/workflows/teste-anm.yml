@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Testar novo endereco da ANM (apenas listagem)
+        shell: bash {0}
         run: |
           mkdir -p dados
           UA="geo-es-dados-coletor/0.1 (robo; dados abertos ANM; github.com/pppaula-dot/geo-es-dados)"
@@ -18,8 +19,8 @@ jobs:
             echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             for u in "https://dadosabertos.anm.gov.br/" "https://dadosabertos.anm.gov.br/SIGMINE" "https://dadosabertos.anm.gov.br/SIGMINE/"; do
               echo "== $u"
-              curl -sS -L --max-time 60 -A "$UA" -o /tmp/p.html -w "http=%{http_code} bytes=%{size_download}\n" "$u" 2>&1
-              head -c 3000 /tmp/p.html | tr -d '\r' | head -60
+              curl -sS -L --max-time 60 -A "$UA" -o /tmp/p.html -w "http=%{http_code} bytes=%{size_download}\n" "$u" 2>&1 || echo "curl saiu com erro $?"
+              head -c 3000 /tmp/p.html 2>/dev/null | tr -d '\r' | head -60 || true
             done
           } > dados/status_anm3.txt
           cat dados/status_anm3.txt
