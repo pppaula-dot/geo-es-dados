@@ -1,0 +1,17 @@
+data: 2026-12-07T23:11:13Z
+== certificado do servidor
+subject=C=BR, ST=Distrito Federal, O=AGENCIA NACIONAL DE MINERACAO, CN=*.anm.gov.br
+issuer=C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA OV R36
+notBefore=Sep 11 00:00:00 2026 GMT
+notAfter=Mar 28 23:59:59 2027 GMT
+AIA: http://crt.sectigo.com/SectigoPublicServerAuthenticationCAOVR36.crt
+intermediario: subject=C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA OV R36
+== https://dadosabertos.anm.gov.br/SIGMINE
+http=200 bytes=891
+<html><head><title>dadosabertos.anm.gov.br - /SIGMINE/</title></head><body><H1>dadosabertos.anm.gov.br - /SIGMINE/</H1><hr>
+
+<pre><A HREF="/">[To Parent Directory]</A><br><br> 12/6/2026  9:26 PM      2313606 <A HREF="/SIGMINE/AREA_SERVIDAO.zip">AREA_SERVIDAO.zip</A><br> 12/6/2026  9:27 PM       115237 <A HREF="/SIGMINE/ARRENDAMENTO.zip">ARRENDAMENTO.zip</A><br> 12/6/2026  9:27 PM     18150247 <A HREF="/SIGMINE/BLOQUEIO.zip">BLOQUEIO.zip</A><br>  2/4/2026  5:55 PM        12821 <A HREF="/SIGMINE/metadados-sigmine.ods">metadados-sigmine.ods</A><br> 9/30/2026 12:02 PM        &lt;dir&gt; <A HREF="/SIGMINE/PROCESSOS_MINERARIOS/">PROCESSOS_MINERARIOS</A><br> 12/6/2026  9:27 PM       243616 <A HREF="/SIGMINE/PROTECAO_FONTE.zip">PROTECAO_FONTE.zip</A><br> 12/6/2026  9:27 PM        13025 <A HREF="/SIGMINE/RESERVAS_GARIMPEIRAS.zip">RESERVAS_GARIMPEIRAS.zip</A><br></pre><hr></body></html>== https://dadosabertos.anm.gov.br/SIGMINE/
+http=200 bytes=891
+<html><head><title>dadosabertos.anm.gov.br - /SIGMINE/</title></head><body><H1>dadosabertos.anm.gov.br - /SIGMINE/</H1><hr>
+
+<pre><A HREF="/">[To Parent Directory]</A><br><br> 12/6/2026  9:26 PM      2313606 <A HREF="/SIGMINE/AREA_SERVIDAO.zip">AREA_SERVIDAO.zip</A><br> 12/6/2026  9:27 PM       115237 <A HREF="/SIGMINE/ARRENDAMENTO.zip">ARRENDAMENTO.zip</A><br> 12/6/2026  9:27 PM     18150247 <A HREF="/SIGMINE/BLOQUEIO.zip">BLOQUEIO.zip</A><br>  2/4/2026  5:55 PM        12821 <A HREF="/SIGMINE/metadados-sigmine.ods">metadados-sigmine.ods</A><br> 9/30/2026 12:02 PM        &lt;dir&gt; <A HREF="/SIGMINE/PROCESSOS_MINERARIOS/">PROCESSOS_MINERARIOS</A><br> 12/6/2026  9:27 PM       243616 <A HREF="/SIGMINE/PROTECAO_FONTE.zip">PROTECAO_FONTE.zip</A><br> 12/6/2026  9:27 PM        13025 <A HREF="/SIGMINE/RESERVAS_GARIMPEIRAS.zip">RESERVAS_GARIMPEIRAS.zip</A><br></pre><hr></body></html>
