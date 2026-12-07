@@ -1,8 +1,0 @@
-data: 2026-12-07T23:36:42Z
-iphan_sitios | SICG:sitios | rc=0 | http=200 bytes=561794 | feicoes=847
-iphan_sitios_pol | SICG:sitios_pol | rc=0 | http=200 bytes=855276 | feicoes=662
-icmbio_ucs | ICMBio:limiteucsfederais_a | rc=0 | http=200 bytes=2253740 | feicoes=14
-icmbio_embargos | ICMBio:embargos_icmbio | rc=0 | http=200 bytes=383669 | feicoes=198
-icmbio_autos | ICMBio:autos_infracao_icmbio | rc=0 | http=200 bytes=744706 | feicoes=767
-funai_tis | Funai:tis_poligonais | rc=0 | http=200 bytes=67803 (cert intermediario) | feicoes=6
-funai_aldeias | Funai:aldeias_pontos | rc=0 | http=200 bytes=10840 (cert intermediario) | feicoes=22

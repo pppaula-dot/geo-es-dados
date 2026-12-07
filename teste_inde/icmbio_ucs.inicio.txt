@@ -1,1 +1,0 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","id":"limiteucsfederais_a.56","geometry":{"type":"MultiPolygon","coordinates":[[[[-40.78855638,-19.11164913],[-40.78532153,-19.11542954],[-40.77886701,-19.11377398],[-40.77807736,-19.1141459],[-40.77743267,-19.11448731],[-40.77659342,-19.1148

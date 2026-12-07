@@ -1,9 +1,0 @@
-data: 2026-12-07T23:30:39Z
-ICMBio | rc=0 | http=200 bytes=182547
-ICMBio camadas: 0
-IPHAN | rc=0 | http=200 bytes=107774
-IPHAN camadas: 0
-FUNAI | rc=0 | http=200 bytes=98648 (certificado intermediario)
-FUNAI camadas: 0
-SFB | rc=0 | http=403 bytes=14
-SFB camadas: 0

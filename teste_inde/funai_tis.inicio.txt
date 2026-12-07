@@ -1,1 +1,0 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","id":"tis_poligonais.fid-49aa9d51_1a252b68a23_-57b2","geometry":{"type":"MultiPolygon","coordinates":[[[[-40.16426563,-19.95247593],[-40.16455334,-19.95035264],[-40.16471055,-19.94923592],[-40.16474113,-19.94885832],[-40.16478462,-19.94866486

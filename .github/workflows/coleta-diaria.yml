@@ -13,36 +13,74 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Baixar ANM (processos do ES)
+      - name: Baixar fontes publicas (ES)
         shell: bash {0}
         run: |
-          mkdir -p saida /tmp/c
-          H=dadosabertos.anm.gov.br
-          UA="geo-es-dados-coletor/0.1 (robo; dados abertos ANM; github.com/pppaula-dot/geo-es-dados)"
-          # o site da ANM envia a cadeia de certificados incompleta: buscamos o intermediario e seguimos verificando
-          AIA=$(echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
-          curl -sS -L --max-time 60 -o /tmp/c/inter.bin "$AIA"
-          openssl x509 -inform DER -in /tmp/c/inter.bin -out /tmp/c/inter.pem 2>/dev/null || cp /tmp/c/inter.bin /tmp/c/inter.pem
-          cat /etc/ssl/certs/ca-certificates.crt /tmp/c/inter.pem > /tmp/c/bundle.pem
-          g() { curl -sS -L --max-time 300 -A "$UA" --cacert /tmp/c/bundle.pem "$@"; }
-          g -o /tmp/ES.zip -D /tmp/h.txt "https://$H/SIGMINE/PROCESSOS_MINERARIOS/ES.zip"
-          rc=$?
-          if [ $rc -eq 0 ] && unzip -tq /tmp/ES.zip >/dev/null 2>&1 && [ "$(stat -c %s /tmp/ES.zip)" -gt 100000 ]; then
-            cp /tmp/ES.zip saida/anm_processos_ES.zip
-            LM=$(grep -i '^last-modified' /tmp/h.txt | tail -1 | cut -d' ' -f2- | tr -d '\r')
-            printf '{"anm_processos_ES":{"baixado_em":"%s","modificado_na_fonte":"%s","bytes":%s}}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LM" "$(stat -c %s /tmp/ES.zip)" > saida/meta.json
-            echo OK > /tmp/ok
-          else
-            echo "ANM falhou (curl=$rc); dados anteriores mantidos"
-          fi
+          mkdir -p saida /tmp/c /tmp/antigo
+          UA="geo-es-dados-coletor/0.1 (robo; dados abertos; github.com/pppaula-dot/geo-es-dados)"
+          BB="-41.95,-21.35,-39.60,-17.85"
+          # ultima copia boa de cada fonte (para manter se a fonte cair)
+          git fetch -q origin dados:dados 2>/dev/null && git --work-tree=/tmp/antigo checkout dados -- . 2>/dev/null
+          cp -n /tmp/antigo/* saida/ 2>/dev/null
+          [ -f /tmp/antigo/meta.json ] && cp /tmp/antigo/meta.json /tmp/meta_antigo.json || echo '{}' > /tmp/meta_antigo.json
+          : > /tmp/novos.txt
+          certs() { # host -> /tmp/c/b.pem com intermediario
+            h=$1
+            AIA=$(echo | openssl s_client -connect $h:443 -servername $h 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
+            [ -z "$AIA" ] && return 1
+            curl -sS -L --max-time 60 -o /tmp/c/i.bin "$AIA" && { openssl x509 -inform DER -in /tmp/c/i.bin -out /tmp/c/i.pem 2>/dev/null || cp /tmp/c/i.bin /tmp/c/i.pem; cat /etc/ssl/certs/ca-certificates.crt /tmp/c/i.pem > /tmp/c/b.pem; }
+          }
+          baixa() { # url destino [cabecalhos]
+            url=$1; dest=$2
+            h=$(echo "$url" | sed 's#https\?://\([^/]*\)/.*#\1#')
+            curl -sS -L --max-time 300 -A "$UA" -D /tmp/c/h.txt -o "$dest.tmp" "$url"; rc=$?
+            if [ $rc -eq 60 ]; then certs $h && curl -sS -L --max-time 300 -A "$UA" --cacert /tmp/c/b.pem -D /tmp/c/h.txt -o "$dest.tmp" "$url"; rc=$?; fi
+            return $rc
+          }
+          wfs() { # chave base camada
+            k=$1; b=$2; l=$3
+            baixa "$b?service=WFS&version=1.0.0&request=GetFeature&typeName=$l&outputFormat=application/json&bbox=$BB,EPSG:4326" "saida/$k.json"; rc=$?
+            if [ $rc -eq 0 ] && python3 -c "import json;d=json.load(open('saida/$k.json.tmp'));assert 'features' in d" 2>/dev/null; then
+              mv "saida/$k.json.tmp" "saida/$k.json"; echo "$k" >> /tmp/novos.txt; echo "OK $k"
+            else rm -f "saida/$k.json.tmp"; echo "FALHOU $k (rc=$rc); mantida a copia anterior, se houver"; fi
+          }
+          # ANM: processos do ES
+          baixa "https://dadosabertos.anm.gov.br/SIGMINE/PROCESSOS_MINERARIOS/ES.zip" saida/anm_processos_ES.zip; rc=$?
+          if [ $rc -eq 0 ] && unzip -tq saida/anm_processos_ES.zip.tmp >/dev/null 2>&1; then
+            mv saida/anm_processos_ES.zip.tmp saida/anm_processos_ES.zip; echo anm_processos_ES >> /tmp/novos.txt
+            grep -i '^last-modified' /tmp/c/h.txt | tail -1 | cut -d' ' -f2- | tr -d '\r' > /tmp/lm_anm.txt
+            echo "OK ANM"
+          else rm -f saida/anm_processos_ES.zip.tmp; echo "FALHOU ANM (rc=$rc)"; fi
+          wfs iphan_sitios     "https://geoserver.iphan.gov.br/geoserver/ows" "SICG:sitios"
+          wfs iphan_sitios_pol "https://geoserver.iphan.gov.br/geoserver/ows" "SICG:sitios_pol"
+          wfs icmbio_ucs       "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows" "ICMBio:limiteucsfederais_a"
+          wfs icmbio_embargos  "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows" "ICMBio:embargos_icmbio"
+          wfs icmbio_autos     "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows" "ICMBio:autos_infracao_icmbio"
+          wfs funai_tis        "https://geoserver.funai.gov.br/geoserver/ows" "Funai:tis_poligonais"
+          wfs funai_aldeias    "https://geoserver.funai.gov.br/geoserver/ows" "Funai:aldeias_pontos"
+          python3 - <<'PY'
+          import json,os,datetime
+          agora=datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')
+          try: meta=json.load(open('/tmp/meta_antigo.json'))
+          except Exception: meta={}
+          for k in open('/tmp/novos.txt').read().split():
+              f='saida/anm_processos_ES.zip' if k=='anm_processos_ES' else f'saida/{k}.json'
+              m={'baixado_em':agora,'bytes':os.path.getsize(f)}
+              if k=='anm_processos_ES':
+                  try: m['modificado_na_fonte']=open('/tmp/lm_anm.txt').read().strip()
+                  except Exception: pass
+              else:
+                  try: m['feicoes']=len(json.load(open(f))['features'])
+                  except Exception: pass
+              meta[k]=m
+          json.dump(meta,open('saida/meta.json','w'),ensure_ascii=False,indent=1)
+          print(json.dumps(meta,ensure_ascii=False,indent=1))
+          PY
+          [ -s /tmp/novos.txt ] && echo OK > /tmp/ok
       - name: Publicar na ramificacao dados
         shell: bash {0}
         run: |
           [ -f /tmp/ok ] || { echo "nada novo para publicar"; exit 0; }
-          git fetch -q origin dados:dados 2>/dev/null
-          # preserva arquivos anteriores de outras fontes, se existirem
-          mkdir -p /tmp/antigo && git --work-tree=/tmp/antigo checkout dados -- . 2>/dev/null
-          for f in /tmp/antigo/*; do b=$(basename "$f"); [ -e "saida/$b" ] || cp -r "$f" saida/ 2>/dev/null; done
           cd saida
           git init -q -b dados
           git config user.name "coletor"; git config user.email "coletor@users.noreply.github.com"

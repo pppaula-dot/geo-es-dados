@@ -1,1 +1,0 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","id":"aldeias_pontos.3205","geometry":{"type":"Point","coordinates":[-40.17478056,-19.92259167]},"geometry_name":"the_geom","properties":{"cod_aldeia":3576,"nome_aldeia":"CAEIRAS VELHA","cod_ti":59301,"cod_municipio":3200607,"data_cadastro":"
