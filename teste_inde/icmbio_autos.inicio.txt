@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"autos_infracao_icmbio.8255","geometry":{"type":"MultiPoint","coordinates":[[-39.89653,-19.084639]]},"geometry_name":"the_geom","properties":{"ogc_fid":8255,"vw_num_aut":8255,"numero_ai":"GXYC9M01","serie":null,"origem":"Eletrônico","ti

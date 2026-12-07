@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"sitios.fid--311a23b5_1a252dd89a7_-5b08","geometry":{"type":"Point","coordinates":[-40.4604,-20.4174]},"geometry_name":"ponto","properties":{"id_bem":11030,"identificacao_bem":"Capela de Belém","co_iphan":"ES3205101BAST00002","no_lograd

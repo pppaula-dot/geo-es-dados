@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"sitios_pol.fid--311a23b5_1a252dd89a7_-57b9","geometry":{"type":"MultiPolygon","coordinates":[[[[-40.4965,-20.4016,0],[-40.4958,-20.4036,0],[-40.4969,-20.4049,0],[-40.499,-20.4041,0],[-40.4994,-20.4024,0],[-40.4985,-20.4001,0],[-40.4965,
