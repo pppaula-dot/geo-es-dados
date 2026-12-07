@@ -10,36 +10,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Testar ANM com cadeia de certificados completa
+      - name: Baixar processos da ANM (ES)
         shell: bash {0}
         run: |
           mkdir -p dados /tmp/c
           H=dadosabertos.anm.gov.br
           UA="geo-es-dados-coletor/0.1 (robo; dados abertos ANM; github.com/pppaula-dot/geo-es-dados)"
+          AIA=$(echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
+          curl -sS -L --max-time 60 -o /tmp/c/inter.bin "$AIA"
+          openssl x509 -inform DER -in /tmp/c/inter.bin -out /tmp/c/inter.pem 2>/dev/null || cp /tmp/c/inter.bin /tmp/c/inter.pem
+          cat /etc/ssl/certs/ca-certificates.crt /tmp/c/inter.pem > /tmp/c/bundle.pem
+          g() { curl -sS -L --max-time 300 -A "$UA" --cacert /tmp/c/bundle.pem "$@"; }
           {
             echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            echo "== certificado do servidor"
-            echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>&1
-            AIA=$(echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
-            echo "AIA: $AIA"
-            if [ -n "$AIA" ]; then
-              curl -sS -L --max-time 60 -o /tmp/c/inter.bin "$AIA" 2>&1 || echo "falha ao baixar certificado intermediario"
-              openssl x509 -inform DER -in /tmp/c/inter.bin -out /tmp/c/inter.pem 2>/dev/null || cp /tmp/c/inter.bin /tmp/c/inter.pem
-              echo "intermediario: $(openssl x509 -in /tmp/c/inter.pem -noout -subject 2>&1)"
-              cat /etc/ssl/certs/ca-certificates.crt /tmp/c/inter.pem > /tmp/c/bundle.pem
-              for u in "https://$H/SIGMINE" "https://$H/SIGMINE/"; do
-                echo "== $u"
-                curl -sS -L --max-time 60 -A "$UA" --cacert /tmp/c/bundle.pem -o /tmp/p.html -w "http=%{http_code} bytes=%{size_download}\n" "$u" 2>&1 || echo "curl saiu com erro $?"
-                head -c 3000 /tmp/p.html 2>/dev/null | tr -d '\r' | head -60
-              done
+            echo "== lista PROCESSOS_MINERARIOS"
+            g "https://$H/SIGMINE/PROCESSOS_MINERARIOS/" 2>&1 | sed 's/<br>/\n/g' | sed 's/<[^>]*>//g' | head -60
+            echo "== download ES.zip"
+            g -o dados/anm_processos_ES.zip -w "http=%{http_code} bytes=%{size_download}\n" "https://$H/SIGMINE/PROCESSOS_MINERARIOS/ES.zip" 2>&1 || echo "curl saiu com erro $?"
+            if [ -s dados/anm_processos_ES.zip ]; then
+              echo "== conteudo do zip"
+              unzip -l dados/anm_processos_ES.zip 2>&1 | head -20
+            else
+              rm -f dados/anm_processos_ES.zip
             fi
-          } > dados/status_anm4.txt
-          cat dados/status_anm4.txt
+          } > dados/status_anm5.txt
+          cat dados/status_anm5.txt
       - name: Gravar resultado
         shell: bash {0}
         run: |
           git config user.name "coletor"
           git config user.email "coletor@users.noreply.github.com"
           git add dados
-          git commit -m "Resultado do teste com certificado completo" || true
+          git commit -m "Resultado do download dos processos da ANM" || true
           git push
