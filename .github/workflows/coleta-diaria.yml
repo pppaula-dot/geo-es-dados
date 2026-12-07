@@ -1,0 +1,48 @@
+name: Coleta diaria
+on:
+  schedule:
+    - cron: '17 6 * * *'   # 03:17 horario de Brasilia
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: coleta
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar ANM (processos do ES)
+        shell: bash {0}
+        run: |
+          mkdir -p saida /tmp/c
+          H=dadosabertos.anm.gov.br
+          UA="geo-es-dados-coletor/0.1 (robo; dados abertos ANM; github.com/pppaula-dot/geo-es-dados)"
+          # o site da ANM envia a cadeia de certificados incompleta: buscamos o intermediario e seguimos verificando
+          AIA=$(echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -i "CA Issuers" | head -1 | sed 's/.*URI://')
+          curl -sS -L --max-time 60 -o /tmp/c/inter.bin "$AIA"
+          openssl x509 -inform DER -in /tmp/c/inter.bin -out /tmp/c/inter.pem 2>/dev/null || cp /tmp/c/inter.bin /tmp/c/inter.pem
+          cat /etc/ssl/certs/ca-certificates.crt /tmp/c/inter.pem > /tmp/c/bundle.pem
+          g() { curl -sS -L --max-time 300 -A "$UA" --cacert /tmp/c/bundle.pem "$@"; }
+          g -o /tmp/ES.zip -D /tmp/h.txt "https://$H/SIGMINE/PROCESSOS_MINERARIOS/ES.zip"
+          rc=$?
+          if [ $rc -eq 0 ] && unzip -tq /tmp/ES.zip >/dev/null 2>&1 && [ "$(stat -c %s /tmp/ES.zip)" -gt 100000 ]; then
+            cp /tmp/ES.zip saida/anm_processos_ES.zip
+            LM=$(grep -i '^last-modified' /tmp/h.txt | tail -1 | cut -d' ' -f2- | tr -d '\r')
+            printf '{"anm_processos_ES":{"baixado_em":"%s","modificado_na_fonte":"%s","bytes":%s}}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LM" "$(stat -c %s /tmp/ES.zip)" > saida/meta.json
+            echo OK > /tmp/ok
+          else
+            echo "ANM falhou (curl=$rc); dados anteriores mantidos"
+          fi
+      - name: Publicar na ramificacao dados
+        shell: bash {0}
+        run: |
+          [ -f /tmp/ok ] || { echo "nada novo para publicar"; exit 0; }
+          git fetch -q origin dados:dados 2>/dev/null
+          # preserva arquivos anteriores de outras fontes, se existirem
+          mkdir -p /tmp/antigo && git --work-tree=/tmp/antigo checkout dados -- . 2>/dev/null
+          for f in /tmp/antigo/*; do b=$(basename "$f"); [ -e "saida/$b" ] || cp -r "$f" saida/ 2>/dev/null; done
+          cd saida
+          git init -q -b dados
+          git config user.name "coletor"; git config user.email "coletor@users.noreply.github.com"
+          git add -A && git commit -qm "Dados de $(date -u +%Y-%m-%d)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados
