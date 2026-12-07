@@ -28,6 +28,7 @@ jobs:
               fi
             fi
             echo "$n | rc=$rc | $(tr '\n' ' ' < /tmp/c/$n.st | cut -c1-200)" >> catalogo/_resumo.txt
+            cp /tmp/c/$n.xml catalogo/$n.capabilities.xml
             # nomes e titulos das camadas
             tr '\n' ' ' < /tmp/c/$n.xml | grep -o '<\(wfs:\)\?FeatureType>.\{0,600\}' | sed 's#</\(wfs:\)\?FeatureType>.*##' | sed 's/<[^>]*Name>/ NOME=/;s/<[^>]*Title>/ | TITULO=/;s/<[^>]*>/ /g' | cut -c1-200 > catalogo/$n.camadas.txt
             echo "$n camadas: $(wc -l < catalogo/$n.camadas.txt)" >> catalogo/_resumo.txt
