@@ -10,21 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Baixar ANM (ES)
+      - name: Testar ANM (somente o arquivo de dados abertos do ES)
         run: |
           mkdir -p dados
-          URL="https://app.anm.gov.br/dadosabertos/SIGMINE/PROCESSOS_MINERARIOS/ES.zip"
-          {
-            echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            curl -sS -L --max-time 300 -o dados/anm_ES.zip -w "http: %{http_code}\ntamanho: %{size_download}\n" "$URL" 2>&1 || echo "falha no download"
-          } > dados/status_anm.txt
-          cat dados/status_anm.txt
-          ls -la dados
+          UA="geo-es-dados-coletor/0.1 (robo; dados abertos ANM; github.com/pppaula-dot/geo-es-dados)"
+          r=$(curl -sS -L --max-time 120 -A "$UA" -o dados/anm_teste.bin -w "http=%{http_code} bytes=%{size_download}" "https://app.anm.gov.br/dadosabertos/SIGMINE/PROCESSOS_MINERARIOS/ES.zip" 2>&1 | tr '\n' ' ')
+          echo "data: $(date -u +%Y-%m-%dT%H:%M:%SZ) | $r" > dados/status_anm2.txt
+          rm -f dados/anm_teste.bin
+          cat dados/status_anm2.txt
       - name: Gravar resultado
         run: |
           git config user.name "coletor"
           git config user.email "coletor@users.noreply.github.com"
-          [ -s dados/anm_ES.zip ] || rm -f dados/anm_ES.zip
           git add dados
-          git commit -m "Resultado do teste da ANM" || true
+          git commit -m "Resultado do teste pequeno da ANM" || true
           git push
