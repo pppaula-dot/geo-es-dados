@@ -1,0 +1,5 @@
+data: 2026-12-07T22:52:36Z
+curl: (35) Recv failure: Connection reset by peer
+http: 000
+tamanho: 0
+falha no download
