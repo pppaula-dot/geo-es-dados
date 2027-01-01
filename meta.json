@@ -1,0 +1,47 @@
+{
+ "anm_processos_ES": {
+  "baixado_em": "2026-12-31T14:37:42Z",
+  "bytes": 3571306,
+  "modificado_na_fonte": "Wed, 23 Dec 2026 02:21:03 GMT"
+ },
+ "iphan_sitios": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 564308,
+  "feicoes": 852
+ },
+ "iphan_sitios_pol": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 855140,
+  "feicoes": 663
+ },
+ "icmbio_ucs": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 2263872,
+  "feicoes": 14
+ },
+ "icmbio_embargos": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 390429,
+  "feicoes": 203
+ },
+ "icmbio_autos": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 751919,
+  "feicoes": 774
+ },
+ "funai_tis": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 67797,
+  "feicoes": 6
+ },
+ "funai_aldeias": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 10840,
+  "feicoes": 22
+ },
+ "sigef_ES": {
+  "baixado_em": "2027-01-01T15:03:42Z",
+  "bytes": 15208133,
+  "feicoes": 40709
+ }
+}
